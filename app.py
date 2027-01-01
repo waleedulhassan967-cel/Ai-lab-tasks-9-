@@ -1,4 +1,4 @@
-"""Lab 12: Flask app that serves the Lab 11 Linear Regression model."""
+"""Lab 13: Titanic survival estimate using the saved scikit-learn pipeline."""
 import math
 from pathlib import Path
 
@@ -7,57 +7,38 @@ import pandas as pd
 from flask import Flask, render_template, request
 
 app = Flask(__name__)
-model = joblib.load(Path(__file__).with_name("model.pkl"))  # loaded once at start
+pipeline = joblib.load(Path(__file__).with_name("best_pipeline.joblib"))
 
-REGIONS = ["northeast", "northwest", "southeast", "southwest"]
-# name: (label, type, min, max) taken from the training data
-NUMBERS = {
-    "age": ("Age", int, 18, 64),
-    "bmi": ("BMI", float, 15.96, 53.13),
-    "children": ("Children", int, 0, 5),
-}
-CHOICES = {
-    "sex": ("Sex", {"female": 0, "male": 1}),
-    "smoker": ("Smoker", {"no": 0, "yes": 1}),
-    "region": ("Region", {r: r for r in REGIONS}),
-}
-
-
-def read_form(form):
-    """Validate the form and return (feature values, error messages)."""
-    values, errors = {}, []
-    for name, (label, kind, low, high) in NUMBERS.items():
-        try:
-            number = kind(form.get(name, "").strip())
-            if not math.isfinite(number) or not low <= number <= high:
-                raise ValueError
-            values[name] = number
-        except ValueError:
-            whole = "a whole number" if kind is int else "a number"
-            errors.append(f"{label} must be {whole} from {low} to {high}.")
-    for name, (label, options) in CHOICES.items():
-        choice = form.get(name, "")
-        if choice in options:
-            values[name] = options[choice]
-        else:
-            errors.append(f"Please choose a valid {label.lower()}.")
-    return values, errors
+NUMBERS = {"Age": (float, 0.42, 80), "SibSp": (int, 0, 8),
+           "Parch": (int, 0, 6), "Fare": (float, 0, 513)}
+CHOICES = {"Pclass": ["1", "2", "3"], "Sex": ["female", "male"], "Embarked": ["C", "Q", "S"]}
 
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    prediction, errors = None, []
+    result, errors = None, []
     if request.method == "POST":
-        values, errors = read_form(request.form)
+        row = {}
+        for name, (kind, low, high) in NUMBERS.items():
+            try:
+                value = kind(request.form.get(name, "").strip())
+                if not math.isfinite(value) or not low <= value <= high:
+                    raise ValueError
+                row[name] = value
+            except ValueError:
+                whole = "a whole number" if kind is int else "a number"
+                errors.append(f"{name} must be {whole} from {low} to {high}.")
+        for name, options in CHOICES.items():
+            value = request.form.get(name, "")
+            if value in options:
+                row[name] = int(value) if name == "Pclass" else value
+            else:
+                errors.append(f"Please choose a valid {name}.")
         if not errors:
-            region = values.pop("region")
-            for r in REGIONS:
-                values[f"region_{r}"] = int(r == region)
-            # same column order as during training
-            row = pd.DataFrame([values])[list(model.feature_names_in_)]
-            prediction = float(model.predict(row)[0])
+            survived = pipeline.predict(pd.DataFrame([row]))[0]
+            result = "Survived" if survived == 1 else "Did not survive"
     return render_template("index.html", numbers=NUMBERS, choices=CHOICES,
-                           form=request.form, prediction=prediction, errors=errors)
+                           form=request.form, result=result, errors=errors)
 
 
 if __name__ == "__main__":

@@ -1,23 +1,43 @@
-# Lab 11 Short Report
+# Lab 13 Report
 
-- Dataset: processed insurance data from Lab 10 (1337 rows), https://www.kaggle.com/datasets/mirichoi0218/insurance
-- Target: charges (regression). Features: 9 columns.
-- Split: 80/20, random_state=42 (train 1069, test 268)
-- Model: scikit-learn LinearRegression, saved as insurance_model.joblib
+## Data
+Source: https://www.kaggle.com/competitions/titanic (train.csv). This copy was downloaded from
+https://raw.githubusercontent.com/datasciencedojo/datasets/master/titanic.csv (891 rows, 12 columns).
+Use is for coursework; see the competition rules on Kaggle.
 
-| Data | MAE | RMSE | R-squared |
+## Features and preprocessing
+- Target: Survived. Features: Pclass, Sex, Age, SibSp, Parch, Fare, Embarked.
+- PassengerId, Name, Ticket and Cabin are excluded (identifiers, high cardinality; Cabin has 687 missing).
+- Age (177 missing): median. Embarked (2 missing): most frequent.
+- Numeric columns scaled; Pclass, Sex, Embarked one-hot encoded.
+- All steps are inside a pipeline fitted on training data only, to avoid leakage. No duplicates found.
+
+## Split and models
+test_size=0.2, random_state=42, stratify=y (712 train, 179 test). No tuning.
+
+| Model | Settings | Train | Test |
 |---|---|---|---|
-| Training | 4181.90 | 6081.11 | 0.7299 |
-| Test | 4177.05 | 5956.34 | 0.8069 |
-| Baseline on test (training mean) | 9861.80 | 13612.43 | -0.0084 |
+| SVM | RBF, C=1.0, gamma=scale | 0.8427 | 0.8156 |
+| Logistic Regression | max_iter=1000 | 0.8104 | 0.8045 |
+| Decision Tree | random_state=42 | 0.9831 | 0.8045 |
+| Random Forest | 100 trees, random_state=42 | 0.9831 | 0.7933 |
 
-## Interpretation
-- On average a test prediction is off by about 4177 (MAE).
-- RMSE is higher than MAE, so some cases have large errors.
-- The model explains about 81% of the variation in test charges and does much better than the mean baseline.
-- Test R-squared is higher than training R-squared. This can happen with a small test set and one particular split; it does not mean the model will always score 0.81 on new data.
+## Choice and limitations
+- SVM has the highest test accuracy on this split, so its pipeline was saved. The margin over the next two is only 2 of 179 passengers.
+- The tree and forest score 0.98 on training but about 0.80 on test, which indicates overfitting.
+- SVM made 33 errors: 23 survivors predicted as not surviving and 10 the other way.
+- Choosing the model with the test set makes its score slightly optimistic. Cross-validation on training data would be better.
+- Historical data; a prediction is not a certain outcome for a real person.
 
-## Limitation and improvement
-A linear model without interaction terms may miss combined effects, such as smoking together with high BMI.
-An interaction feature or a tree-based model could be compared using cross-validation on the training data only.
-The data is also small.
+## Application
+app.py loads best_pipeline.joblib once, validates the 7 inputs, builds a one-row DataFrame and calls predict().
+The pipeline applies the same preprocessing as in training.
+
+Run: `pip install -r requirements.txt`, then `python app.py`, then open http://127.0.0.1:5000
+
+Tests: see output/app_tests.txt and the screenshots (two valid, one invalid).
+
+## Reflection
+- Learned: the full workflow from loading to deployment.
+- Surprise: the highest training accuracy did not give the highest test accuracy.
+- Next time: compare models with cross-validation.
