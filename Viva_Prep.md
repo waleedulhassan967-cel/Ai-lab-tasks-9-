@@ -1,10 +1,9 @@
 # Viva Preparation
 
-1. EDA: model se pehle data ko samajhna.
-2. info() types aur non-null count deta hai; describe() numeric statistics.
-3. Data quality issue: 1 exact duplicate row mili. drop_duplicates() se hatayi, kyunke saari 7 values same thin.
-4. Missing values: koi nahi thi.
-5. Median is liye ke outliers ka asar kam hota hai.
-6. One-hot is liye ke region mein koi order nahi.
-7. Outliers is liye nahi hataye ke woh asli values ho sakti hain.
-8. Raw file alag rakhi taake har change dobara check ho sake.
+1. Test data alag is liye ke naye data par performance ka andaza mile.
+2. Target number hai, is liye regression; accuracy yahan munasib nahi.
+3. MAE: average absolute ghalti. RMSE: bari ghaltiyon ko zyada saza. R2: variation ka kitna hissa model samjhata hai.
+4. random_state=42 se har dafa same split milta hai.
+5. fit() sirf training data par, predict() test data par.
+6. joblib se model save hota hai taake dobara train na karna pare.
+7. Limitation: linear model features ke mil kar hone wale asar ko khud nahi pakarta.
